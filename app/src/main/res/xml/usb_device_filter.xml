@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <usb-device vendor-id="6353" />  <!-- Google / AOA accessory mode (0x18D1) -->
+    <usb-device vendor-id="1452" />  <!-- Apple (0x05AC) -->
+    <usb-device vendor-id="4884" />  <!-- Carlinkit-class dongles (0x1314) -->
+    <usb-device vendor-id="1256" />  <!-- Samsung -->
+    <usb-device vendor-id="10007" /> <!-- Xiaomi -->
+    <usb-device vendor-id="4817" />  <!-- Huawei -->
+    <usb-device vendor-id="8921" />  <!-- OnePlus / Oppo -->
+    <usb-device vendor-id="8888" />  <!-- Motorola -->
+    <usb-device vendor-id="1356" />  <!-- Sony -->
+    <usb-device vendor-id="4100" />  <!-- LG -->
+    <usb-device vendor-id="2996" />  <!-- HTC -->
+</resources>
