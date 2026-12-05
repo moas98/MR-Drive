@@ -27,7 +27,11 @@ jobs:
           MR_KEY_ALIAS: ${{ secrets.MR_KEY_ALIAS }}
           MR_KEY_PASS: ${{ secrets.MR_KEY_PASS }}
         run: |
-          if [ -n "${{ secrets.MR_KEYSTORE_B64 }}" ]; then echo "${{ secrets.MR_KEYSTORE_B64 }}" | base64 -d > mr-drive-release.jks; fi
+          if [ -n "${{ secrets.MR_KEYSTORE_B64 }}" ]; then
+            echo "${{ secrets.MR_KEYSTORE_B64 }}" | base64 -d > mr-drive-release.jks
+          elif [ ! -f "mr-drive-release.jks" ]; then
+            keytool -genkey -v -keystore mr-drive-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias mr-drive -storepass 000000 -keypass 000000 -dname "CN=Android, OU=MR, O=MR, L=Unknown, ST=Unknown, C=US"
+          fi
           gradle :app:assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
