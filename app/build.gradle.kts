@@ -30,9 +30,14 @@ android {
             }
             if (ksFile != null) {
                 storeFile = ksFile
-                storePassword = System.getenv("MR_STORE_PASS") ?: "000000"
-                keyAlias = System.getenv("MR_KEY_ALIAS") ?: "mr-drive"
-                keyPassword = System.getenv("MR_KEY_PASS") ?: "000000"
+                val storePassEnv = System.getenv("MR_STORE_PASS")
+                storePassword = if (!storePassEnv.isNullOrEmpty()) storePassEnv else "000000"
+
+                val keyAliasEnv = System.getenv("MR_KEY_ALIAS")
+                keyAlias = if (!keyAliasEnv.isNullOrEmpty()) keyAliasEnv else "mr-drive"
+
+                val keyPassEnv = System.getenv("MR_KEY_PASS")
+                keyPassword = if (!keyPassEnv.isNullOrEmpty()) keyPassEnv else "000000"
             }
         }
     }
