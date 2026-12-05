@@ -38,15 +38,19 @@ class ProjectionSession(
     fun start() {
         ConnectionHub.update {
             it.copy(state = LinkState.NEGOTIATING, transport = transport.label, device = name,
-                detail = "Opening $mode session", packets = 0, bytes = 0)
+                detail = "Opening $mode session", packets = 0, bytes = 0, lastError = null)
         }
         thread(name = "mr-session-rx", priority = Thread.MAX_PRIORITY) {
+            var failure: String? = null
             try {
                 if (mode == Mode.DONGLE) runDongle() else runAap()
             } catch (e: Exception) {
-                if (!closed) Diag.log("SESSION", "ended: ${e.message}")
+                if (!closed) {
+                    failure = e.message ?: "connection error"
+                    Diag.log("SESSION", "ended: $failure")
+                }
             } finally {
-                shutdown("Session ended")
+                shutdown(failure ?: "Session ended", failure != null)
             }
         }
     }
@@ -54,7 +58,7 @@ class ProjectionSession(
     fun stop(reason: String) = shutdown(reason)
 
     @Synchronized
-    private fun shutdown(reason: String) {
+    private fun shutdown(reason: String, isError: Boolean = false) {
         if (closed) return
         closed = true
         heartbeat?.cancel()
@@ -64,7 +68,7 @@ class ProjectionSession(
         AudioPlayer.release()
         SessionManager.onEnded(this)
         onClosed?.invoke()
-        ConnectionHub.reset(reason)
+        ConnectionHub.reset(reason, isError)
     }
 
     private fun send(b: ByteArray) {

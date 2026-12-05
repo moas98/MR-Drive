@@ -5,13 +5,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
 enum class LinkState(val label: String) {
-    IDLE("Scanning for phones"),
-    BLUETOOTH("Bluetooth handshake"),
+    IDLE("Ready to connect"),
+    BLUETOOTH("Bluetooth connected"),
     WIFI("Wi-Fi link up"),
-    USB("USB device attached"),
-    AOAP("Switching to accessory mode"),
-    NEGOTIATING("Negotiating protocol"),
-    STREAMING("Streaming"),
+    USB("USB device found"),
+    AOAP("Preparing your phone"),
+    NEGOTIATING("Securing connection"),
+    STREAMING("Projecting"),
     ERROR("Recovering")
 }
 
@@ -19,12 +19,13 @@ data class Snapshot(
     val state: LinkState = LinkState.IDLE,
     val transport: String = "-",
     val device: String = "-",
-    val detail: String = "Waiting for a phone",
+    val detail: String = "Choose your phone and press Connect now",
     val packets: Long = 0,
     val bytes: Long = 0,
     val fps: Int = 0,
     val codec: String = "-",
-    val serviceRunning: Boolean = false
+    val serviceRunning: Boolean = false,
+    val lastError: String? = null
 )
 
 /** Single source of truth for the UI. Every transition funnels through here. */
@@ -34,8 +35,10 @@ object ConnectionHub {
 
     fun update(f: (Snapshot) -> Snapshot) = _state.update(f)
 
-    fun reset(reason: String) {
+    fun reset(reason: String, isError: Boolean = false) {
         Diag.log("HUB", "reset -> IDLE ($reason)")
-        _state.update { Snapshot(serviceRunning = it.serviceRunning, detail = reason) }
+        _state.update {
+            Snapshot(serviceRunning = it.serviceRunning, detail = reason, lastError = if (isError) reason else null)
+        }
     }
 }

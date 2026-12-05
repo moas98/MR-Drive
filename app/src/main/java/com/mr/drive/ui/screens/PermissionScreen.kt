@@ -4,6 +4,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,28 +18,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mr.drive.R
 import com.mr.drive.permissions.PermissionManager
-import com.mr.drive.ui.components.BigButton
 import com.mr.drive.ui.components.GlassCard
+import com.mr.drive.ui.components.GradientButton
+import com.mr.drive.ui.components.StaggerIn
 import com.mr.drive.ui.theme.MrColors
 
 @Composable
 fun PermissionScreen(missing: List<String>, onGrant: () -> Unit) {
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.Center) {
-        GlassCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Image(painterResource(R.drawable.mr_drive_logo), "logo", Modifier.size(56.dp))
-                Text("System Readiness & Permissions", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MrColors.TextHi)
-            }
-            Spacer(Modifier.height(16.dp))
-            PermissionManager.groups().forEach { (name, perms) ->
-                val ok = perms.none { it in missing }
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.SpaceBetween) {
-                    Text(name, fontSize = 18.sp, color = MrColors.TextHi)
-                    Text(if (ok) "Ready" else "Needed", fontSize = 18.sp, color = if (ok) MrColors.Emerald else MrColors.Amber)
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Image(painterResource(R.drawable.mr_drive_logo), "logo", Modifier.size(96.dp))
+            Text("Let us get ready", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MrColors.TextHi)
+            Text("MR-Drive needs a few permissions to find and talk to your phone.", fontSize = 15.sp, color = MrColors.TextLo)
+            GlassCard(Modifier.fillMaxWidth()) {
+                PermissionManager.groups().forEachIndexed { i, (name, perms) ->
+                    val ok = perms.none { it in missing }
+                    StaggerIn(i) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                            Text(name, fontSize = 18.sp, color = MrColors.TextHi)
+                            Icon(if (ok) Icons.Default.Check else Icons.Default.Lock, null,
+                                tint = if (ok) MrColors.Emerald else MrColors.Amber, modifier = Modifier.size(26.dp))
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            BigButton("Grant All & Activate", Modifier.fillMaxWidth(), onClick = onGrant)
+            GradientButton("Grant all and start", Modifier.fillMaxWidth(), pulse = true, onClick = onGrant)
         }
     }
 }

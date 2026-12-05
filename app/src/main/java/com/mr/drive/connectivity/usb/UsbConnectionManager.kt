@@ -144,7 +144,7 @@ class UsbConnectionManager(
                         activeName = d.deviceName
                         val mode = if (kind == Kind.AOA) ProjectionSession.Mode.AAP else ProjectionSession.Mode.DONGLE
                         SessionManager.begin(ProjectionSession(t, mode, settings(), scope,
-                            d.productName ?: "USB device") { activeName = null; seen.remove(d.deviceName) })
+                            d.productName ?: "USB device") { activeName = null })
                     }
                 }
             } catch (e: Exception) {

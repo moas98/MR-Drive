@@ -17,14 +17,16 @@ android {
         versionName = "1.0.0"
     }
 
-    // Signing is read from environment variables so no secrets live in the repo.
-    val ksPath = System.getenv("MR_KEYSTORE")
-    if (ksPath != null && file(ksPath).exists()) {
-        signingConfigs.create("release") {
-            storeFile = file(ksPath)
-            storePassword = System.getenv("MR_STORE_PASS")
-            keyAlias = System.getenv("MR_KEY_ALIAS")
-            keyPassword = System.getenv("MR_KEY_PASS")
+    signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("MR_KEYSTORE")
+            val ksFile = if (ksPath != null) file(ksPath) else rootProject.file("mr-drive-release.jks")
+            if (ksFile.exists()) {
+                storeFile = ksFile
+                storePassword = System.getenv("MR_STORE_PASS") ?: "000000"
+                keyAlias = System.getenv("MR_KEY_ALIAS") ?: "mr-drive"
+                keyPassword = System.getenv("MR_KEY_PASS") ?: "000000"
+            }
         }
     }
 
@@ -33,7 +35,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfigs.findByName("release")?.let { signingConfig = it }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -53,6 +55,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")

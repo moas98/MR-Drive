@@ -44,6 +44,7 @@ class AapEngine(
     private val partial = HashMap<Int, ByteArrayOutputStream>()
     private val sessions = HashMap<Int, Int>()
     private var authSent = false
+    @Volatile private var versionOk = false
     private var videoStarted = false
     @Volatile private var inputReady = false
     private val hd = settings.resolution == Resolution.HD
@@ -70,10 +71,16 @@ class AapEngine(
     fun run() {
         Diag.log("AAP", "sending version request")
         sendFrame(AapCh.CONTROL, 0, false, msg(AapMsg.VERSION_REQUEST, byteArrayOf(0, 1, 0, 1)))
-        while (!closed()) {
-            val f = AapFrame.read(t)
-            onPacket(f.payload.size + 4)
-            handleFrame(f)
+        try {
+            while (!closed()) {
+                val f = AapFrame.read(t)
+                onPacket(f.payload.size + 4)
+                handleFrame(f)
+            }
+        } catch (e: Exception) {
+            if (versionOk && !tls.done && !closed())
+                throw IOException("TLS / security check rejected by phone (Android Auto error 7): ${e.message}")
+            throw e
         }
     }
 
@@ -111,6 +118,7 @@ class AapEngine(
                 val status = ((body[4].toInt() and 0xFF) shl 8) or (body[5].toInt() and 0xFF)
                 Diag.log("AAP", "version $major.$minor status=0x%04X".format(status))
                 if (status == 0xFFFF) throw IOException("phone rejected protocol version")
+                versionOk = true
                 ConnectionHub.update { it.copy(codec = "AAP $major.$minor", detail = "Securing connection (TLS)") }
                 val out = try { tls.start() } catch (e: Exception) { throw IOException("TLS init failed: ${e.message}") }
                 sendFrame(AapCh.CONTROL, 0, false, msg(AapMsg.SSL_HANDSHAKE, out))
