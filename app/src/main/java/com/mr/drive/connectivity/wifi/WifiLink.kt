@@ -18,7 +18,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 
 /** TCP listener on the wireless Android Auto port. Works over SoftAP, Wi-Fi Direct or LAN. */
-class WifiLink(private val scope: CoroutineScope, private val settings: () -> DriveSettings) {
+class WifiLink(private val context: android.content.Context, private val scope: CoroutineScope, private val settings: () -> DriveSettings) {
     companion object { const val PORT = 5288 }
     private var job: Job? = null
     @Volatile private var server: ServerSocket? = null
@@ -40,7 +40,7 @@ class WifiLink(private val scope: CoroutineScope, private val settings: () -> Dr
                         val host = c.inetAddress?.hostAddress ?: "phone"
                         Diag.log("WIFI", "phone connected $host")
                         ConnectionHub.update { it.copy(state = LinkState.WIFI, transport = "Wi-Fi TCP", device = host) }
-                        SessionManager.begin(ProjectionSession(SocketTransport(c), ProjectionSession.Mode.AAP, settings(), scope, host))
+                        SessionManager.begin(ProjectionSession(context, SocketTransport(c), ProjectionSession.Mode.AAP, settings(), scope, host))
                     }
                 } catch (e: IOException) {
                     if (isActive) { Diag.log("WIFI", "listener error: ${e.message}"); delay(1000) }

@@ -13,8 +13,6 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
@@ -22,16 +20,12 @@ jobs:
         run: gradle :app:assembleDebug --stacktrace
       - name: Build release APK (signed only if secrets are set)
         env:
-          MR_KEYSTORE: ${{ github.workspace }}/mr-drive-release.jks
+          MR_KEYSTORE: ${{ github.workspace }}/mr-drive.jks
           MR_STORE_PASS: ${{ secrets.MR_STORE_PASS }}
           MR_KEY_ALIAS: ${{ secrets.MR_KEY_ALIAS }}
           MR_KEY_PASS: ${{ secrets.MR_KEY_PASS }}
         run: |
-          if [ -n "${{ secrets.MR_KEYSTORE_B64 }}" ]; then
-            echo "${{ secrets.MR_KEYSTORE_B64 }}" | base64 -d > mr-drive-release.jks
-          elif [ ! -f "mr-drive-release.jks" ]; then
-            keytool -genkey -v -keystore mr-drive-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias mr-drive -storepass 000000 -keypass 000000 -dname "CN=Android, OU=MR, O=MR, L=Unknown, ST=Unknown, C=US"
-          fi
+          if [ -n "${{ secrets.MR_KEYSTORE_B64 }}" ]; then echo "${{ secrets.MR_KEYSTORE_B64 }}" | base64 -d > mr-drive.jks; fi
           gradle :app:assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:

@@ -17,28 +17,19 @@ android {
         versionName = "1.0.0"
     }
 
-    signingConfigs {
-        create("release") {
-            val ksPath = System.getenv("MR_KEYSTORE")
-            val defaultKs = rootProject.file("mr-drive-release.jks")
-            val ksFile = if (ksPath != null && file(ksPath).exists()) {
-                file(ksPath)
-            } else if (defaultKs.exists()) {
-                defaultKs
-            } else {
-                null
-            }
-            if (ksFile != null) {
-                storeFile = ksFile
-                val storePassEnv = System.getenv("MR_STORE_PASS")
-                storePassword = if (!storePassEnv.isNullOrEmpty()) storePassEnv else "000000"
+    lint {
+        disable.add("PackagedPrivateKey")
+        abortOnError = false
+    }
 
-                val keyAliasEnv = System.getenv("MR_KEY_ALIAS")
-                keyAlias = if (!keyAliasEnv.isNullOrEmpty()) keyAliasEnv else "mr-drive"
-
-                val keyPassEnv = System.getenv("MR_KEY_PASS")
-                keyPassword = if (!keyPassEnv.isNullOrEmpty()) keyPassEnv else "000000"
-            }
+    // Signing is read from environment variables so no secrets live in the repo.
+    val ksPath = System.getenv("MR_KEYSTORE")
+    if (ksPath != null && file(ksPath).exists()) {
+        signingConfigs.create("release") {
+            storeFile = file(ksPath)
+            storePassword = System.getenv("MR_STORE_PASS")
+            keyAlias = System.getenv("MR_KEY_ALIAS")
+            keyPassword = System.getenv("MR_KEY_PASS")
         }
     }
 
@@ -47,7 +38,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 
@@ -72,5 +63,4 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-    implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
 }

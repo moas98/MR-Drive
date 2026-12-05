@@ -20,6 +20,7 @@ import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 class ProjectionSession(
+    private val context: android.content.Context,
     private val transport: ByteTransport,
     val mode: Mode,
     private val settings: DriveSettings,
@@ -143,7 +144,7 @@ class ProjectionSession(
 
     private fun runAap() {
         val last = longArrayOf(SystemClock.elapsedRealtime())
-        val e = AapEngine(transport, settings, { b -> send(b) }, { closed }) { size ->
+        val e = AapEngine(context, transport, settings, { b -> send(b) }, { closed }) { size ->
             packets++; bytes += size
             flushStats(false, last)
         }

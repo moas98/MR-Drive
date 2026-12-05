@@ -93,10 +93,16 @@ private fun Hero(snap: Snapshot, fillRadar: Boolean, modifier: Modifier = Modifi
         Header()
         if (fillRadar) ConnectionRadar(snap.state, Modifier.weight(1f))
         else ConnectionRadar(snap.state, Modifier.fillMaxWidth(0.5f))
-        AnimatedContent(snap.state.label, transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(250)) }, label = "title") { t ->
-            Text(t, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MrColors.TextHi, textAlign = TextAlign.Center)
+        // Keyed on (label, detail) together so the title and the line under it always swap as
+        // one unit: animating them separately is what let an old and a new sentence render
+        // on top of each other for a frame.
+        AnimatedContent(snap.state.label to snap.detail, transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(250)) }, label = "title") { (title, detail) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MrColors.TextHi, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(4.dp))
+                Text(detail, fontSize = 15.sp, color = MrColors.TextLo, textAlign = TextAlign.Center)
+            }
         }
-        Text(snap.detail, fontSize = 15.sp, color = MrColors.TextLo, textAlign = TextAlign.Center)
         StepIndicator(STEPS, currentStep(snap), snap.lastError != null)
     }
 }

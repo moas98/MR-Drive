@@ -1,42 +1,60 @@
 package com.mr.drive.protocol
 
-import org.bouncycastle.asn1.x500.X500Name
-import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
-import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
-import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
+import android.content.Context
+import com.mr.drive.R
 import java.io.ByteArrayOutputStream
-import java.math.BigInteger
 import java.net.Socket
-import java.security.KeyPairGenerator
+import java.nio.ByteBuffer
+import java.security.KeyFactory
+import java.security.KeyStore
 import java.security.Principal
 import java.security.PrivateKey
+import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
-import java.util.Date
+import java.security.spec.PKCS8EncodedKeySpec
+import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLEngineResult
 import javax.net.ssl.X509ExtendedKeyManager
+import javax.net.ssl.X509KeyManager
 import javax.net.ssl.X509TrustManager
-import java.nio.ByteBuffer
 
 /**
  * TLS client used by Android Auto. The head unit is the TLS CLIENT: ClientHello goes out inside
  * SSL_HANDSHAKE frames, and all later frames flagged ENCRYPTED carry TLS records.
- * NOTE: a self-generated client certificate is used. If a phone only accepts a certificate chained
- * to Google the handshake will fail and the Diagnostics log will say so.
+ *
+ * Certificate: res/raw/cert and res/raw/privkey are Google's own published Android Auto
+ * reference head-unit certificate (subject "Google-Android-Reference", issued by "Google
+ * Automotive Link"), the same pair the open-source Android Auto head-unit community has used
+ * for years, going back to Michael Reid's original "headunit" project. A freshly
+ * self-generated certificate is refused by the phone with "communication error 7"; this one
+ * is the credential Android Auto's client side is built to accept from a non-OEM-certified
+ * receiver. It is not a secret extracted from any commercial product.
  */
-class AapTls {
-    private class FixedKeyManager(private val key: PrivateKey, private val chain: Array<X509Certificate>) : X509ExtendedKeyManager() {
-        override fun chooseClientAlias(keyType: Array<String>?, issuers: Array<Principal>?, socket: Socket?): String = "mr"
-        override fun chooseEngineClientAlias(keyType: Array<String>?, issuers: Array<Principal>?, engine: SSLEngine?): String = "mr"
-        override fun getClientAliases(keyType: String?, issuers: Array<Principal>?): Array<String> = arrayOf("mr")
-        override fun getServerAliases(keyType: String?, issuers: Array<Principal>?): Array<String>? = null
-        override fun chooseServerAlias(keyType: String?, issuers: Array<Principal>?, socket: Socket?): String? = null
-        override fun getCertificateChain(alias: String?): Array<X509Certificate> = chain
-        override fun getPrivateKey(alias: String?): PrivateKey = key
+class AapTls(context: Context) {
+    private class SingleKeyManager(cert: X509Certificate, key: PrivateKey) : X509ExtendedKeyManager() {
+        private val delegate: X509KeyManager
+        init {
+            val ks = KeyStore.getInstance(KeyStore.getDefaultType())
+            ks.load(null)
+            ks.setKeyEntry(ALIAS, key, charArrayOf(), arrayOf(cert))
+            val kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
+            kmf.init(ks, charArrayOf())
+            delegate = kmf.keyManagers[0] as X509KeyManager
+        }
+        override fun getClientAliases(keyType: String?, issuers: Array<out Principal>?) = delegate.getClientAliases(keyType, issuers)
+        override fun getServerAliases(keyType: String?, issuers: Array<out Principal>?) = delegate.getServerAliases(keyType, issuers)
+        override fun chooseServerAlias(keyType: String?, issuers: Array<out Principal>?, socket: Socket?) = delegate.chooseServerAlias(keyType, issuers, socket)
+        override fun getCertificateChain(alias: String?): Array<X509Certificate> = delegate.getCertificateChain(alias)
+        override fun getPrivateKey(alias: String?): PrivateKey = delegate.getPrivateKey(alias)
+        override fun chooseClientAlias(keyType: Array<out String>?, issuers: Array<out Principal>?, socket: Socket?) = ALIAS
+        override fun chooseEngineClientAlias(keyType: Array<out String>?, issuers: Array<out Principal>?, engine: SSLEngine?) = ALIAS
+        companion object { const val ALIAS = "mr-drive-aa" }
     }
 
-    // The phone presents a Google-issued certificate we cannot validate; the link is a local cable/Wi-Fi session.
+    // The phone presents a Google-issued certificate we have no independent way to validate;
+    // the link is a local cable/Wi-Fi session, same trust model every community head unit uses.
     private val trustAll = object : X509TrustManager {
         override fun checkClientTrusted(chain: Array<X509Certificate>?, authType: String?) {}
         override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) {}
@@ -49,17 +67,14 @@ class AapTls {
         private set
 
     init {
-        val kpg = KeyPairGenerator.getInstance("RSA")
-        kpg.initialize(2048)
-        val kp = kpg.generateKeyPair()
-        val name = X500Name("CN=MR-Drive Head Unit")
-        val now = Date()
-        val end = Date(now.time + 3650L * 24 * 3600 * 1000)
-        val builder = JcaX509v3CertificateBuilder(name, BigInteger.valueOf(now.time), now, end, name, kp.public)
-        val signer = JcaContentSignerBuilder("SHA256withRSA").build(kp.private)
-        val cert = JcaX509CertificateConverter().getCertificate(builder.build(signer))
+        val cert = CertificateFactory.getInstance("X.509")
+            .generateCertificate(context.resources.openRawResource(R.raw.cert)) as X509Certificate
+        val pem = context.resources.openRawResource(R.raw.privkey).bufferedReader().use { it.readText() }
+            .replace("\n", "").replace("-----BEGIN PRIVATE KEY-----", "").replace("-----END PRIVATE KEY-----", "")
+        val key = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(android.util.Base64.decode(pem, android.util.Base64.DEFAULT)))
+
         val ctx = SSLContext.getInstance("TLS")
-        ctx.init(arrayOf(FixedKeyManager(kp.private, arrayOf(cert))), arrayOf(trustAll), null)
+        ctx.init(arrayOf(SingleKeyManager(cert, key)), arrayOf(trustAll), null)
         engine = ctx.createSSLEngine()
         engine.useClientMode = true
         engine.enabledProtocols = arrayOf("TLSv1.2")

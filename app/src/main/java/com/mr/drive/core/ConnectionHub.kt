@@ -38,7 +38,13 @@ object ConnectionHub {
     fun reset(reason: String, isError: Boolean = false) {
         Diag.log("HUB", "reset -> IDLE ($reason)")
         _state.update {
-            Snapshot(serviceRunning = it.serviceRunning, detail = reason, lastError = if (isError) reason else null)
+            // On failure, keep the headline short and put the full detail only in the
+            // error banner so the two never render the same sentence on top of each other.
+            Snapshot(
+                serviceRunning = it.serviceRunning,
+                detail = if (isError) "Connection failed, see details below" else reason,
+                lastError = if (isError) reason else null
+            )
         }
     }
 }

@@ -143,7 +143,7 @@ class UsbConnectionManager(
                         if (t == null) { conn.close(); seen.remove(d.deviceName); Diag.log("USB", "no bulk interface"); return@launch }
                         activeName = d.deviceName
                         val mode = if (kind == Kind.AOA) ProjectionSession.Mode.AAP else ProjectionSession.Mode.DONGLE
-                        SessionManager.begin(ProjectionSession(t, mode, settings(), scope,
+                        SessionManager.begin(ProjectionSession(ctx, t, mode, settings(), scope,
                             d.productName ?: "USB device") { activeName = null })
                     }
                 }
@@ -167,7 +167,7 @@ class UsbConnectionManager(
                 }
             }
             if (inE != null && outE != null && conn.claimInterface(itf, true))
-                return UsbBulkTransport(conn, itf, inE, outE, "USB ${d.deviceName}")
+                return UsbBulkTransport(usb, d, conn, itf, inE, outE, "USB ${d.deviceName}")
         }
         return null
     }

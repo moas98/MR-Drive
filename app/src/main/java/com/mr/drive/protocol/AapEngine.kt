@@ -34,13 +34,14 @@ private object AapMsg {
  * public protocol definitions. UNTESTED on real phones: use the Diagnostics log to iterate.
  */
 class AapEngine(
+    context: android.content.Context,
     private val t: ByteTransport,
     settings: DriveSettings,
     private val sendRaw: (ByteArray) -> Unit,
     private val closed: () -> Boolean,
     private val onPacket: (Int) -> Unit
 ) {
-    private val tls = AapTls()
+    private val tls = AapTls(context)
     private val partial = HashMap<Int, ByteArrayOutputStream>()
     private val sessions = HashMap<Int, Int>()
     private var authSent = false

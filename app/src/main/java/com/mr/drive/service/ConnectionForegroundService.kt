@@ -119,7 +119,7 @@ class ConnectionForegroundService : Service() {
             Link.BLUETOOTH ->
                 if (s.protocol != Protocol.CARPLAY) {
                     p2p = WifiDirectManager(this).also { it.start() }
-                    wifi = WifiLink(scope) { repo.state.value }.also { it.start() }
+                    wifi = WifiLink(this, scope) { repo.state.value }.also { it.start() }
                     bt = BluetoothLink(this, scope).also { it.start() }
                 } else {
                     ConnectionHub.update { it.copy(detail = "Wireless CarPlay needs Apple MFi hardware. Choose USB with a CarPlay adapter.") }
