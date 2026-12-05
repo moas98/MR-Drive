@@ -22,12 +22,12 @@ jobs:
         run: gradle :app:assembleDebug --stacktrace
       - name: Build release APK (signed only if secrets are set)
         env:
-          MR_KEYSTORE: ${{ github.workspace }}/mr-drive.jks
+          MR_KEYSTORE: ${{ github.workspace }}/mr-drive-release.jks
           MR_STORE_PASS: ${{ secrets.MR_STORE_PASS }}
           MR_KEY_ALIAS: ${{ secrets.MR_KEY_ALIAS }}
           MR_KEY_PASS: ${{ secrets.MR_KEY_PASS }}
         run: |
-          if [ -n "${{ secrets.MR_KEYSTORE_B64 }}" ]; then echo "${{ secrets.MR_KEYSTORE_B64 }}" | base64 -d > mr-drive.jks; fi
+          if [ -n "${{ secrets.MR_KEYSTORE_B64 }}" ]; then echo "${{ secrets.MR_KEYSTORE_B64 }}" | base64 -d > mr-drive-release.jks; fi
           gradle :app:assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:

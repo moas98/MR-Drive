@@ -20,8 +20,15 @@ android {
     signingConfigs {
         create("release") {
             val ksPath = System.getenv("MR_KEYSTORE")
-            val ksFile = if (ksPath != null) file(ksPath) else rootProject.file("mr-drive-release.jks")
-            if (ksFile.exists()) {
+            val defaultKs = rootProject.file("mr-drive-release.jks")
+            val ksFile = if (ksPath != null && file(ksPath).exists()) {
+                file(ksPath)
+            } else if (defaultKs.exists()) {
+                defaultKs
+            } else {
+                null
+            }
+            if (ksFile != null) {
                 storeFile = ksFile
                 storePassword = System.getenv("MR_STORE_PASS") ?: "000000"
                 keyAlias = System.getenv("MR_KEY_ALIAS") ?: "mr-drive"
