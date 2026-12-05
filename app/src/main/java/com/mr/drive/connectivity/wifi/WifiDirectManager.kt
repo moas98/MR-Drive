@@ -17,18 +17,34 @@ class WifiDirectManager(private val ctx: Context) {
         try {
             val ch = m.initialize(ctx, Looper.getMainLooper(), null)
             channel = ch
-            m.createGroup(ch, object : WifiP2pManager.ActionListener {
-                override fun onSuccess() {
-                    Diag.log("P2P", "group created")
-                    m.requestGroupInfo(ch) { g -> if (g != null) Diag.log("P2P", "SSID=${g.networkName}") }
-                }
-                override fun onFailure(reason: Int) { Diag.log("P2P", "createGroup failed code=$reason") }
+            // Clear any stale group first, then create a fresh one.
+            m.removeGroup(ch, object : WifiP2pManager.ActionListener {
+                override fun onSuccess() { create(m, ch) }
+                override fun onFailure(reason: Int) { create(m, ch) }
             })
         } catch (e: SecurityException) {
             Diag.log("P2P", "missing permission: ${e.message}")
         } catch (e: Exception) {
             Diag.log("P2P", "error: ${e.message}")
         }
+    }
+
+    private fun create(m: WifiP2pManager, ch: WifiP2pManager.Channel) {
+        try {
+            m.createGroup(ch, object : WifiP2pManager.ActionListener {
+                override fun onSuccess() {
+                    m.requestGroupInfo(ch) { g ->
+                        if (g != null) {
+                            WifiInfoHolder.ssid = g.networkName ?: ""
+                            WifiInfoHolder.key = g.passphrase ?: ""
+                            g.owner?.deviceAddress?.let { WifiInfoHolder.bssid = it }
+                            Diag.log("P2P", "group ready SSID=${g.networkName}")
+                        }
+                    }
+                }
+                override fun onFailure(reason: Int) { Diag.log("P2P", "createGroup failed code=$reason") }
+            })
+        } catch (e: Exception) { Diag.log("P2P", "create error: ${e.message}") }
     }
 
     fun stop() {

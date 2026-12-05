@@ -13,7 +13,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.ParcelUuid
-import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.mr.drive.core.ConnectionHub
 import com.mr.drive.core.Diag
@@ -27,7 +26,7 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.util.UUID
 
-/** RFCOMM listener + BLE advertiser so phones can discover and pair with the head unit. */
+/** RFCOMM listener + BLE advertiser. Always re-listens after a drop so reconnect is automatic. */
 @SuppressLint("MissingPermission")
 class BluetoothLink(private val ctx: Context, private val scope: CoroutineScope) {
     companion object { val SERVICE_UUID: UUID = UUID.fromString("4DE17A00-52CB-11E6-BDF4-0800200C9A66") }
@@ -35,6 +34,7 @@ class BluetoothLink(private val ctx: Context, private val scope: CoroutineScope)
     private val adapter: BluetoothAdapter? = (ctx.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
     private var job: Job? = null
     @Volatile private var server: BluetoothServerSocket? = null
+    @Volatile private var activeSock: BluetoothSocket? = null
     private val advCallback = object : AdvertiseCallback() {
         override fun onStartFailure(errorCode: Int) { Diag.log("BLE", "advertise failed $errorCode") }
         override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) { Diag.log("BLE", "advertising") }
@@ -56,7 +56,7 @@ class BluetoothLink(private val ctx: Context, private val scope: CoroutineScope)
                     server = s
                     Diag.log("BT", "RFCOMM listening")
                     val sock = s.accept()
-                    s.close()
+                    runCatching { s.close() }
                     handlePhone(sock)
                 } catch (e: SecurityException) {
                     Diag.log("BT", "permission: ${e.message}"); delay(5000)
@@ -67,15 +67,20 @@ class BluetoothLink(private val ctx: Context, private val scope: CoroutineScope)
         }
     }
 
-    private suspend fun handlePhone(sock: BluetoothSocket) {
+    private fun handlePhone(sock: BluetoothSocket) {
+        activeSock = sock
         val name = runCatching { sock.remoteDevice.name ?: sock.remoteDevice.address }.getOrDefault("phone")
         Diag.log("BT", "phone connected: $name")
-        ConnectionHub.update { it.copy(state = LinkState.BLUETOOTH, transport = "Bluetooth RFCOMM", device = name, detail = "Waiting for Wi-Fi link") }
-        val deadline = SystemClock.elapsedRealtime() + 15_000
-        while (scope.isActive && ConnectionHub.state.value.state == LinkState.BLUETOOTH && SystemClock.elapsedRealtime() < deadline) delay(250)
-        if (ConnectionHub.state.value.state == LinkState.BLUETOOTH) ConnectionHub.reset("Wi-Fi link timed out")
-        while (scope.isActive && ConnectionHub.state.value.state != LinkState.IDLE) delay(500)
-        runCatching { sock.close() }
+        ConnectionHub.update { it.copy(state = LinkState.BLUETOOTH, transport = "Bluetooth RFCOMM", device = name, detail = "Bluetooth connected, sending Wi-Fi details") }
+        try {
+            WirelessSetup.run(sock.inputStream, sock.outputStream)
+        } catch (e: Exception) {
+            Diag.log("BT", "link closed: ${e.message}")
+        } finally {
+            runCatching { sock.close() }
+            activeSock = null
+            if (ConnectionHub.state.value.state == LinkState.BLUETOOTH) ConnectionHub.reset("Bluetooth dropped, reconnecting")
+        }
     }
 
     private fun startAdvertising(a: BluetoothAdapter) {
@@ -91,6 +96,7 @@ class BluetoothLink(private val ctx: Context, private val scope: CoroutineScope)
     fun stop() {
         job?.cancel()
         runCatching { server?.close() }
+        runCatching { activeSock?.close() }
         runCatching { adapter?.bluetoothLeAdvertiser?.stopAdvertising(advCallback) }
     }
 }

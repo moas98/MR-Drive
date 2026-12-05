@@ -69,7 +69,8 @@ private fun MrDriveApp() {
                     BigButton("Exit", Modifier.align(Alignment.TopEnd).padding(12.dp)) { SessionManager.stop("Disconnected by user") }
                 }
                 else -> when (screen) {
-                    Screen.HOME -> HomeScreen(snap, { screen = Screen.SETTINGS }, { screen = Screen.DIAG },
+                    Screen.HOME -> HomeScreen(snap, settings, { repo.update(it) }, { ServiceController.connectNow(ctx) },
+                        { screen = Screen.SETTINGS }, { screen = Screen.DIAG },
                         { SessionManager.stop("Disconnected by user") })
                     Screen.SETTINGS -> SettingsScreen(settings, { repo.update(it) }, { screen = Screen.HOME })
                     Screen.DIAG -> DiagnosticsScreen { screen = Screen.HOME }

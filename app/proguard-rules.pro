@@ -1,1 +1,3 @@
-# No reflection is used; default optimize rules are sufficient.
+-dontwarn org.bouncycastle.**
+-dontwarn javax.naming.**
+-keep class org.bouncycastle.** { *; }

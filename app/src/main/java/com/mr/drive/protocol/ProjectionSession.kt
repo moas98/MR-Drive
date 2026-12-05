@@ -78,7 +78,7 @@ class ProjectionSession(
     }
 
     fun sendTouch(action: Int, x: Float, y: Float) {
-        if (mode == Mode.DONGLE) send(DongleFrame.touch(action, x, y))
+        if (mode == Mode.DONGLE) send(DongleFrame.touch(action, x, y)) else aap?.sendTouch(action, x, y)
     }
 
     private fun flushStats(force: Boolean, last: LongArray) {
@@ -134,28 +134,16 @@ class ProjectionSession(
         AudioPlayer.write(rate, ch, p, 12, p.size - 12)
     }
 
-    // ---------------- Android Auto (plaintext version exchange only) ----------------
+    // ---------------- Android Auto ----------------
+    @Volatile private var aap: AapEngine? = null
+
     private fun runAap() {
-        val req = ByteBuffer.allocate(6).putShort(1).putShort(1).putShort(1).array() // VERSION_REQUEST 1.1
-        AapFrame.encode(0, AapFrame.CONTROL, req).forEach { send(it) }
         val last = longArrayOf(SystemClock.elapsedRealtime())
-        while (!closed) {
-            val f = AapFrame.read(transport)
-            packets++; bytes += f.payload.size + 4
-            if (f.channel == 0 && f.payload.size >= 2) {
-                val type = ((f.payload[0].toInt() and 0xFF) shl 8) or (f.payload[1].toInt() and 0xFF)
-                if (type == 2 && f.payload.size >= 8) {
-                    val bb = ByteBuffer.wrap(f.payload)
-                    bb.short
-                    val major = bb.short.toInt(); val minor = bb.short.toInt(); val status = bb.short.toInt()
-                    Diag.log("AAP", "version response $major.$minor status=$status")
-                    ConnectionHub.update {
-                        it.copy(codec = "AAP $major.$minor",
-                            detail = "AAP version negotiated; TLS + service discovery not implemented in this build")
-                    }
-                }
-            }
+        val e = AapEngine(transport, settings, { b -> send(b) }, { closed }) { size ->
+            packets++; bytes += size
             flushStats(false, last)
         }
+        aap = e
+        e.run()
     }
 }

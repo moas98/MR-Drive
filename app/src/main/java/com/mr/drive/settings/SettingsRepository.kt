@@ -10,12 +10,17 @@ enum class Resolution(val label: String, val w: Int, val h: Int) {
     HD("1280x720 HD", 1280, 720)
 }
 
+enum class Protocol(val label: String) { AUTO("Auto (by phone)"), ANDROID_AUTO("Android Auto"), CARPLAY("Apple CarPlay") }
+enum class Link(val label: String) { BLUETOOTH("Bluetooth"), USB("USB cable") }
+
 data class DriveSettings(
     val resolution: Resolution = Resolution.AUTO,
     val fps: Int = 60,
     val dpi: Int = 240,
     val autoLaunch: Boolean = true,
-    val floatingPill: Boolean = false
+    val floatingPill: Boolean = false,
+    val protocol: Protocol = Protocol.AUTO,
+    val link: Link = Link.USB
 )
 
 class SettingsRepository private constructor(ctx: Context) {
@@ -29,14 +34,17 @@ class SettingsRepository private constructor(ctx: Context) {
         fps = prefs.getInt("fps", 60),
         dpi = prefs.getInt("dpi", app.resources.displayMetrics.densityDpi.coerceIn(120, 400)),
         autoLaunch = prefs.getBoolean("auto", true),
-        floatingPill = prefs.getBoolean("pill", false)
+        floatingPill = prefs.getBoolean("pill", false),
+        protocol = runCatching { Protocol.valueOf(prefs.getString("proto", "AUTO")!!) }.getOrDefault(Protocol.AUTO),
+        link = runCatching { Link.valueOf(prefs.getString("link", "USB")!!) }.getOrDefault(Link.USB)
     )
 
     fun update(f: (DriveSettings) -> DriveSettings) {
         val n = f(_state.value)
         _state.value = n
         prefs.edit().putString("res", n.resolution.name).putInt("fps", n.fps).putInt("dpi", n.dpi)
-            .putBoolean("auto", n.autoLaunch).putBoolean("pill", n.floatingPill).apply()
+            .putBoolean("auto", n.autoLaunch).putBoolean("pill", n.floatingPill)
+            .putString("proto", n.protocol.name).putString("link", n.link.name).apply()
     }
 
     companion object {

@@ -85,3 +85,16 @@ fun ConnectionRadar(state: LinkState, modifier: Modifier = Modifier) {
         Image(painterResource(R.drawable.mr_drive_logo), "MR-Drive", Modifier.fillMaxSize(0.55f))
     }
 }
+
+@Composable
+fun ChoiceButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 64.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) MrColors.Cyan else MrColors.Hairline,
+            contentColor = if (selected) MrColors.Obsidian else MrColors.TextHi
+        )
+    ) { Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+}

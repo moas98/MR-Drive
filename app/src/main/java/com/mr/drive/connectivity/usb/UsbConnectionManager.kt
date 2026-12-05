@@ -16,14 +16,19 @@ import com.mr.drive.core.Diag
 import com.mr.drive.core.LinkState
 import com.mr.drive.protocol.ProjectionSession
 import com.mr.drive.protocol.SessionManager
-import com.mr.drive.settings.SettingsRepository
+import com.mr.drive.settings.DriveSettings
+import com.mr.drive.settings.Protocol
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-class UsbConnectionManager(private val ctx: Context, private val scope: CoroutineScope) {
+class UsbConnectionManager(
+    private val ctx: Context,
+    private val scope: CoroutineScope,
+    private val settings: () -> DriveSettings
+) {
     private enum class Kind { AOA, PHONE, APPLE, DONGLE }
 
     companion object {
@@ -94,7 +99,17 @@ class UsbConnectionManager(private val ctx: Context, private val scope: Coroutin
     }
 
     private fun handle(d: UsbDevice) {
-        if (classify(d) == null || !seen.add(d.deviceName)) return
+        val kind = classify(d) ?: return
+        val proto = settings().protocol
+        if (proto == Protocol.CARPLAY && (kind == Kind.PHONE || kind == Kind.AOA)) {
+            ConnectionHub.update { it.copy(state = LinkState.USB, detail = "You chose Apple CarPlay but an Android phone is plugged in. Change phone type.") }
+            return
+        }
+        if (proto == Protocol.ANDROID_AUTO && kind == Kind.APPLE) {
+            ConnectionHub.update { it.copy(state = LinkState.USB, detail = "You chose Android Auto but an iPhone is plugged in. Change phone type.") }
+            return
+        }
+        if (!seen.add(d.deviceName)) return
         Diag.log("USB", "device ${d.deviceName} vid=%04X pid=%04X".format(d.vendorId, d.productId))
         ConnectionHub.update { it.copy(state = LinkState.USB, transport = "USB", device = d.productName ?: d.deviceName, detail = "USB device attached") }
         if (usb.hasPermission(d)) { connect(d); return }
@@ -128,7 +143,7 @@ class UsbConnectionManager(private val ctx: Context, private val scope: Coroutin
                         if (t == null) { conn.close(); seen.remove(d.deviceName); Diag.log("USB", "no bulk interface"); return@launch }
                         activeName = d.deviceName
                         val mode = if (kind == Kind.AOA) ProjectionSession.Mode.AAP else ProjectionSession.Mode.DONGLE
-                        SessionManager.begin(ProjectionSession(t, mode, SettingsRepository.get(ctx).state.value, scope,
+                        SessionManager.begin(ProjectionSession(t, mode, settings(), scope,
                             d.productName ?: "USB device") { activeName = null; seen.remove(d.deviceName) })
                     }
                 }
