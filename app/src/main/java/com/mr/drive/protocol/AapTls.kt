@@ -77,7 +77,9 @@ class AapTls(context: Context) {
         ctx.init(arrayOf(SingleKeyManager(cert, key)), arrayOf(trustAll), null)
         engine = ctx.createSSLEngine()
         engine.useClientMode = true
-        engine.enabledProtocols = arrayOf("TLSv1.2")
+        // Forcing exactly one TLS version can itself break the handshake on some Android TLS
+        // providers; let the platform negotiate among whatever it actually supports.
+        engine.enabledProtocols = engine.supportedProtocols.filter { it.startsWith("TLSv1") }.toTypedArray()
     }
 
     fun start(): ByteArray {

@@ -17,11 +17,6 @@ android {
         versionName = "1.0.0"
     }
 
-    lint {
-        disable.add("PackagedPrivateKey")
-        abortOnError = false
-    }
-
     // Signing is read from environment variables so no secrets live in the repo.
     val ksPath = System.getenv("MR_KEYSTORE")
     if (ksPath != null && file(ksPath).exists()) {
@@ -38,8 +33,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val releaseConfig = signingConfigs.findByName("release")
-            signingConfig = releaseConfig ?: signingConfigs.getByName("debug")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 
