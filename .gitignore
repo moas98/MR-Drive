@@ -15,6 +15,8 @@ local.properties
 *.p12
 *.pfx
 keystore.properties
+!mr-drive-release.jks
+!MR-Drive-release.apk
 
 # Kotlin compiler data
 .kotlin/
