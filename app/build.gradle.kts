@@ -17,14 +17,28 @@ android {
         versionName = "1.0.0"
     }
 
-    // Signing is read from environment variables so no secrets live in the repo.
-    val ksPath = System.getenv("MR_KEYSTORE")
-    if (ksPath != null && file(ksPath).exists()) {
-        signingConfigs.create("release") {
-            storeFile = file(ksPath)
-            storePassword = System.getenv("MR_STORE_PASS")
-            keyAlias = System.getenv("MR_KEY_ALIAS")
-            keyPassword = System.getenv("MR_KEY_PASS")
+    signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("MR_KEYSTORE")
+            val defaultKs = rootProject.file("mr-drive-release.jks")
+            val ksFile = if (!ksPath.isNullOrEmpty() && file(ksPath).exists()) {
+                file(ksPath)
+            } else if (defaultKs.exists()) {
+                defaultKs
+            } else {
+                null
+            }
+            if (ksFile != null) {
+                storeFile = ksFile
+                val storePassEnv = System.getenv("MR_STORE_PASS")
+                storePassword = if (!storePassEnv.isNullOrEmpty()) storePassEnv else "000000"
+
+                val keyAliasEnv = System.getenv("MR_KEY_ALIAS")
+                keyAlias = if (!keyAliasEnv.isNullOrEmpty()) keyAliasEnv else "mr-drive"
+
+                val keyPassEnv = System.getenv("MR_KEY_PASS")
+                keyPassword = if (!keyPassEnv.isNullOrEmpty()) keyPassEnv else "000000"
+            }
         }
     }
 
@@ -33,7 +47,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfigs.findByName("release")?.let { signingConfig = it }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
