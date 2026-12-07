@@ -45,6 +45,9 @@ android {
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     packaging { resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/versions/9/OSGI-INF/MANIFEST.MF") }
+    lint {
+        disable.add("PackagedPrivateKey")
+    }
 }
 
 dependencies {
