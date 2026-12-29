@@ -1,38 +1,97 @@
-# MR-Drive 🚗📱
+<img src="site/assets/icon.svg" width="96" alt="MRAuto logo">
 
-MR-Drive is a modern Android Auto projection client built with **Kotlin** and **Jetpack Compose**, featuring an intuitive UI, robust USB/Wi-Fi connectivity, and full protocol support for Android Auto head-unit communication.
+# MRAuto
 
----
+**Android Auto on your BYD display. Wireless or USB.**
 
-## 📥 Direct APK Download
+Maintained by **Mohammed Saigh** · [github.com/moas98/MR-Drive](https://github.com/moas98/MR-Drive)
 
-You can download the signed release APK directly and install it on your Android device:
+> **BYD support scope:** This project focuses on BYD cars. It may work on other brands, but other brands are unsupported and there are no plans to add support or fix brand-specific incompatibilities.
 
-👉 **[Download MR-Drive v1.0.0 APK (MR-Drive-release.apk)](MR-Drive-release.apk)**
+[Download & installation](https://moas98.github.io/MR-Drive/) ·
+[Latest release](https://github.com/moas98/MR-Drive/releases/latest) ·
+[Issues](https://github.com/moas98/MR-Drive/issues)
 
----
+[English](https://moas98.github.io/MR-Drive/) · [العربية](https://moas98.github.io/MR-Drive/ar/) · [Русский](https://moas98.github.io/MR-Drive/ru/) · [Español](https://moas98.github.io/MR-Drive/es/) · [简体中文](https://moas98.github.io/MR-Drive/zh-Hans/)
 
-## Features & Architecture
+Install MRAuto **on the car**, then connect a compatible Android phone using its built-in
+Android Auto support. **No additional phone companion app, dongle, external hardware,
+root or firmware modification is required.** An Android phone is still required;
+this is not Apple CarPlay.
 
-- **Jetpack Compose UI**: Animated bottom bar / side rail (Home, Guide, Logs, Settings), phone-type cards, sliding segmented controls, connection stepper, animated radar, and error handling for Android Auto error 7.
-- **Android Auto Protocol Layer** ([AapEngine.kt](app/src/main/java/com/mr/drive/protocol/AapEngine.kt)): Version exchange, TLS handshake, service discovery, channel setup, H.264 video decoding, PCM audio playback, sensors, and touch input forwarding.
-- **TLS Handshake** ([AapTls.kt](app/src/main/java/com/mr/drive/protocol/AapTls.kt)): Client-side TLS using Android Auto reference certificates (`res/raw/cert` and `res/raw/privkey`) preventing "communication error 7".
-- **USB Bulk Transport** ([UsbBulkTransport.kt](app/src/main/java/com/mr/drive/connectivity/usb/UsbBulkTransport.kt)): Retries transient read/write glitches and clears stalled endpoints instead of treating hiccups as fatal disconnects.
+![Android Auto with the current music card and a freely panned map, without a destination](site/assets/projection-music.png)
 
----
+## What’s new in 0.3.14
 
-## Building from Source
+- New name and logo: MRAuto, on every screen and in every language.
+- Setup uses the same dark blue colours as the rest of the app.
+- Connect phone lists phones that have connected before first.
+- The outdated rename notice is gone.
+- Themed launcher icon on Android 13 and newer.
 
-1. Clone the repository and open the folder in **Android Studio**.
-2. Let Gradle sync dependencies.
-3. Build the APK via **Build > Build Bundle(s) / APK(s) > Build APK(s)** or run:
-   ```bash
-   ./gradlew assembleRelease
-   ```
-4. The signed release APK will be generated at `app/build/outputs/apk/release/MR-Drive-release.apk`.
+## Features
 
----
+- Native wireless Android Auto, with USB data-cable support.
+- BYD windshield navigation arrows, distance and street names on verified firmware, without ADB.
+- Improved recovery when the Wi-Fi Direct interface appears late; explicit Static BSSID remains supported.
+- Automatic Wi-Fi Direct address recovery on supported DiLink firmware, without ADB setup.
+- Car-friendly home screen, simplified settings and redesigned option dialogs.
+- Music-through-car-Bluetooth mode to avoid competing media audio focus.
+- Automatic preference for the car's existing non-DFS 5 GHz Wi-Fi channel when supported,
+  with normal band selection as a fallback.
+- Bounded SurfaceView frame pacing, full-screen 1080p and corrected touch alignment.
 
-## License & Third-Party Notice
+## Compatibility and setup
 
-Read [NOTICE_THIRD_PARTY.md](NOTICE_THIRD_PARTY.md) before distributing MR-Drive.
+Tested on **BYD DiLink 5.1 with Android 13**, using wireless and physical USB connections.
+Other models and firmware versions are not yet verified. A compatible Android phone
+with functioning Android Auto is required. The app and website support English, Simplified Chinese, Arabic, Russian and Spanish. Other existing community translations remain available.
+
+See [BYD HUD compatibility and cleanup limits](docs/BYD_NAVIGATION.md).
+
+See the [installation guide](docs/INSTALL.md), including permissions, Static BSSID and
+upgrading from earlier builds. APK installation must be allowed by your head unit.
+Set up while parked.
+
+The tested panel exposes approximately 58 Hz. Recent wireless map-drag samples reached
+47–58 displayed FPS after Wi-Fi channel alignment, with remaining variation and occasional
+stalls. **Constant 60 FPS is not promised.** See [validation notes](docs/REVIEW.md).
+
+## Build
+
+Requires JDK 17, Android SDK 36, NDK `29.0.14206865`, and CMake `3.22.1`.
+Set `ANDROID_HOME` or an untracked `local.properties` with `sdk.dir=...`.
+
+```sh
+./gradlew :app:testGithubDebugUnitTest :app:assembleGithubDebug :app:assembleGithubRelease
+```
+
+APKs are under `app/build/outputs/apk/github/`. Release builds use R8/resource shrinking.
+They are unsigned unless an untracked `key.properties` provides:
+
+```properties
+storeFile=/absolute/path/to/your-release-keystore.p12
+storePassword=YOUR_PRIVATE_PASSWORD
+keyAlias=YOUR_KEY_ALIAS
+keyPassword=YOUR_PRIVATE_PASSWORD
+```
+
+Never commit signing keys or passwords. Your self-built APK will not upgrade a public
+release unless signed with the same key. The public release signing key is held privately
+by Mohammed Saigh. Application ID: `com.andrerinas.headunitrevived`.
+Only the `github` flavor is covered by this project's CI.
+
+## Website
+
+Five static language editions live under `site/`. Edit `site/content.json`, then run
+`python3 scripts/build_site.py`. GitHub Actions deploys only `site/` to GitHub Pages.
+
+## Credits and license
+
+MRAuto is maintained by Mohammed Saigh.
+Source and releases: https://github.com/moas98/MR-Drive
+
+Released under [AGPL-3.0](LICENSE). Required copyright notices ship with the source;
+see [COPYRIGHT_MICHAEL_REID_GPLv3AFFERO.txt](COPYRIGHT_MICHAEL_REID_GPLv3AFFERO.txt) and
+[third-party notices](docs/THIRD_PARTY.md). Android Auto is a Google trademark. This
+project is not affiliated with or endorsed by Google or BYD.

@@ -1,3 +1,0 @@
--dontwarn org.bouncycastle.**
--dontwarn javax.naming.**
--keep class org.bouncycastle.** { *; }
